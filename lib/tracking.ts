@@ -10,6 +10,10 @@ export const TRACKED_EVENTS = [
   { name: "subscription_activated", label: "Subscription activated", backend: "Helcim subscriptions activated", where: "server (Measurement Protocol) — only after Helcim confirms the payment" },
 ] as const;
 
+/** Other names the same action may be recorded under. GA4's recommended "sign_up" is what many apps send for signups. */
+export const EVENT_ALIASES: Record<string, string[]> = { signup_completed: ["sign_up"] };
+export const TRACKED_NAMES: string[] = TRACKED_EVENTS.flatMap((e) => [e.name, ...(EVENT_ALIASES[e.name] ?? [])]);
+
 export type TrackedEventName = (typeof TRACKED_EVENTS)[number]["name"];
 
 export type TrackingRow = {
@@ -19,6 +23,7 @@ export type TrackingRow = {
   backend: number | null; // null = couldn't be measured
   backendLabel: string;
   ratio: number | null; // ga4 / backend
+  sawAs: string | null; // the GA4 event name that was counted (differs from `event` when an alias was used)
   status: "ok" | "not_firing" | "undercount" | "overcount" | "no_data" | "unknown";
   note: string;
 };
@@ -66,9 +71,19 @@ export function buildTrackingRows(
     subscription_activated: truth.activations30,
   };
   return TRACKED_EVENTS.map((e) => {
-    const g = ga4?.configured ? ga4.trackedEvents.find((x) => x.event === e.name)?.count ?? 0 : null;
+    // Same action under several names is not additive: take the biggest, so we never double count.
+    let g: number | null = null;
+    let sawAs: string | null = null;
+    if (ga4?.configured) {
+      g = 0;
+      for (const n of [e.name, ...(EVENT_ALIASES[e.name] ?? [])]) {
+        const c = ga4.trackedEvents.find((x) => x.event === n)?.count ?? 0;
+        if (c > g) { g = c; sawAs = n; }
+      }
+    }
     const cmp = compareEvent(g, backend[e.name], SERVER_SIDE[e.name]);
+    if (sawAs && sawAs !== e.name) cmp.note = `Counted from GA4's “${sawAs}” event (your app sends it under that name). ${cmp.note}`;
     const label = e.name === "subscription_activated" && truth.activationsSource === "supabase" ? "Paid subscriptions created (Supabase)" : e.backend;
-    return { event: e.name, label: e.label, ga4: g, backend: backend[e.name], backendLabel: label, ...cmp };
+    return { event: e.name, label: e.label, ga4: g, backend: backend[e.name], backendLabel: label, sawAs, ...cmp };
   });
 }

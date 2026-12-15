@@ -1,7 +1,7 @@
 import "server-only";
 import { google, type analyticsdata_v1beta } from "googleapis";
 import { getGoogleAuth, isGoogleConfigured } from "./auth";
-import { TRACKED_EVENTS } from "../tracking";
+import { TRACKED_NAMES } from "../tracking";
 
 type Totals = {
   sessions: number;
@@ -291,7 +291,7 @@ export async function getGa4Summary(): Promise<Ga4Summary> {
       dateRanges,
       dimensions: [{ name: "eventName" }],
       metrics: [{ name: "eventCount" }, { name: "totalUsers" }],
-      dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: TRACKED_EVENTS.map((e) => e.name) } } },
+      dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: TRACKED_NAMES } } },
     }),
     // Privacy check: emails in page URLs end up in GA4 and violate its terms.
     optional("email-in-URL check", {

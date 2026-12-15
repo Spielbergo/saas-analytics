@@ -7,6 +7,7 @@ import { engagement } from "./social/parse";
 import { START_POINTS, pct as ratio, type FunnelCounts } from "./onboarding";
 import type { SocialData } from "./social/types";
 import { SOURCE_LABEL, type ConvoData } from "./conversationsCore";
+import { STATUS_LABEL, reviewDue, type AccessEntry, type SecurityData } from "./security";
 import { VERDICT_TEXT, type Evaluation, type Experiment } from "./experiments";
 import type { Snapshot, Annotation, Post, MentionsResult, CrmData, MonitorStatus } from "./adminTypes";
 import { buildTrackingRows } from "./tracking";
@@ -28,6 +29,7 @@ export type ExportInput = {
   ops?: MonitorStatus | null;
   social?: SocialData | null;
   conversations?: ConvoData | null;
+  security?: { security: SecurityData; access: AccessEntry[] } | null;
   experiments?: { experiments: Experiment[]; evaluations: Evaluation[] } | null;
   uiRange?: { label: string; from: string | null; to: string | null } | null; // what the dashboard header was set to
   includePersonalData: boolean;
@@ -206,10 +208,17 @@ export function buildJsonReport(input: ExportInput): string {
     seo: input.seo ? seoJson(input.seo) : { error: "SEO data not loaded" },
     crm: crmJson(m, input.crm ?? null, includePersonalData),
     growth: growthJson(m, input.growth ?? null, marketing?.ga4?.configured ? marketing.ga4.totalUsers : null),
+    ga4EventsReceived: marketing?.ga4?.configured ? marketing.ga4.topEvents : null,
     trackingCheck: buildTrackingRows(m.eventTruth, marketing?.ga4 ? { configured: marketing.ga4.configured, trackedEvents: marketing.ga4.trackedEvents } : null),
     revenue: revenueJson(m, includePersonalData),
     trends: input.trends ? trendsJson(input.trends, m.mrrGoal) : { error: "Trend history not loaded" },
     social: input.social ? { syncedAt: input.social.syncedAt, accounts: input.social.accounts, posts: input.social.posts.map((p) => ({ ...p, engagement: engagement(p) })) } : { error: "Social data not loaded" },
+    security: input.security ? {
+      controls: input.security.security.controls,
+      reviews: input.security.security.reviews.map((r) => ({ ...r, due: reviewDue(r) })),
+      changeLog: input.security.security.changes.slice(0, 100),
+      accessLog: input.security.access.slice(0, 100).map((a) => ({ ...a, email: includePersonalData ? a.email : a.email ? "masked" : null, ip: includePersonalData ? a.ip : null, ua: null })),
+    } : { error: "Security register not loaded" },
     conversations: input.conversations ? {
       scannedAt: input.conversations.scannedAt, searchPhrases: input.conversations.config.queries, minScore: input.conversations.config.minScore,
       counts: (["new", "saved", "replied", "skipped"] as const).map((st) => [st, input.conversations!.items.filter((i) => i.status === st).length]),
@@ -301,7 +310,8 @@ function buildGrowthMarkdown(m: Metrics, g: ExportInput["growth"], visitors: num
   {
     const tr = buildTrackingRows(m.eventTruth, ga4 ? { configured: ga4.configured, trackedEvents: ga4.trackedEvents } : null);
     out.push("\n### GA4 conversion-event check (last 30 days)\n");
-    out.push(table(["Event", "GA4", "Your data", "Compared with", "Match", "Status", "Note"], tr.map((r) => [r.event, r.ga4, r.backend, r.backendLabel, r.ratio === null ? "" : pct(r.ratio, 0), r.status, r.note])));
+    out.push(table(["Event", "GA4 name counted", "GA4", "Your data", "Compared with", "Match", "Status", "Note"], tr.map((r) => [r.event, r.sawAs ?? "", r.ga4, r.backend, r.backendLabel, r.ratio === null ? "" : pct(r.ratio, 0), r.status, r.note])));
+    if (ga4?.configured && ga4.topEvents.length) out.push(`Every event GA4 received (30 days, top ${ga4.topEvents.length}): ${ga4.topEvents.map((e) => `${e.event} ${e.count}`).join(", ")}. A tracked event may appear here under a different name.\n`);
     if (ga4?.configured && ga4.piiUrlHits !== null) out.push(`Page URLs with an email-like "@": ${ga4.piiUrlHits} page views.\n`);
   }
   funnel("signed up in last 30 days (visitors = GA4 users, 30d)", 30, visitors);
@@ -841,6 +851,7 @@ export function buildMarkdownReport(input: ExportInput): string {
   if (input.ops) out.push(buildOpsMarkdown(input.ops, includePersonalData));
   if (input.social) out.push(buildSocialMarkdown(input.social));
   if (input.conversations) out.push(buildConversationsMarkdown(input.conversations, includePersonalData));
+  if (input.security) out.push(buildSecurityMarkdown(input.security, includePersonalData));
   if (input.experiments) out.push(buildExperimentsMarkdown(input.experiments));
   if (input.seo) out.push(buildSeoMarkdown(input.seo));
 
@@ -1145,5 +1156,21 @@ export function buildConversationsMarkdown(d: ConvoData, includePersonalData: bo
   const rows = d.items.slice(0, 60);
   out.push(table(["Score", "Status", "Source", "Where", "Posted", "Replies", "Title", "Link", ...(includePersonalData ? ["Author"] : [])],
     rows.map((i) => [i.score, i.status, SOURCE_LABEL[i.source], i.community ?? "", i.postedAt.slice(0, 10), i.comments ?? "", i.title.slice(0, 90), i.url, ...(includePersonalData ? [i.author ?? ""] : [])])), "");
+  return out.join("\n");
+}
+
+export function buildSecurityMarkdown(d: { security: SecurityData; access: AccessEntry[] }, includePersonalData: boolean): string {
+  const sec = d.security;
+  const out: string[] = ["", "## 12. Security register", ""];
+  const inPlace = sec.controls.filter((c) => c.status === "implemented" || c.status === "provider").length;
+  out.push(`${inPlace} of ${sec.controls.length} controls in place · ${sec.controls.filter((c) => c.status === "planned" || c.status === "in_progress").length} planned/in progress. SOC 2 criteria references are Trust Services Criteria. ${sec.seeded ? "_Starting list — dates not yet confirmed by the owner._" : ""}`, "");
+  out.push(table(["Control", "Category", "Status", "Added", "Reviewed", "Criteria", "Owner", "Evidence"],
+    sec.controls.map((c) => [c.title, c.category, STATUS_LABEL[c.status], c.dateAdded ?? "not set", c.lastReviewed ?? "", c.criteria, c.owner, c.evidence])), "");
+  out.push("### Recurring reviews", "");
+  out.push(table(["Review", "Every (days)", "Last done", "Next due", "State"], sec.reviews.map((r) => { const x = reviewDue(r); return [r.title, r.everyDays, r.lastDone ?? "never", x.dueOn ?? "", x.state]; })), "");
+  const denied = d.access.filter((a) => a.result === "denied");
+  out.push("### Access log", "", `${d.access.length} entries kept · ${denied.length} denied attempts. Latest:`, "");
+  out.push(table(["When", "Result", "Who", "Route", "IP"], d.access.slice(0, 25).map((a) => [a.at.replace("T", " ").slice(0, 16), a.result, includePersonalData ? a.email ?? "" : a.email ? "masked" : "", a.route, includePersonalData ? a.ip ?? "" : ""])), "");
+  if (sec.changes.length) out.push("### Register change log (latest 25)", "", ...sec.changes.slice(0, 25).map((c) => `- ${c.at.slice(0, 16).replace("T", " ")} · ${c.by} · ${c.what}`), "");
   return out.join("\n");
 }

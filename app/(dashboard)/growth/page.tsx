@@ -107,6 +107,18 @@ function TrackingCheck() {
             : "No email-like values found in page URLs (good)."}
         </p>
       )}
+      {ga?.configured && (
+        <div className="mt-3 rounded-xl border border-border p-3 text-xs">
+          <p className="font-medium">Every event GA4 received in the last 30 days (top {ga.topEvents.length})</p>
+          <p className="mt-1 text-muted">
+            {ga.topEvents.length ? ga.topEvents.map((e) => `${e.event} ${e.count}`).join(" · ") : "none returned"}
+          </p>
+          <p className="mt-1 text-muted">
+            If an event you expect is here under a different name, that&apos;s a naming difference, not a missing event.
+            {rows.some((r) => r.sawAs && r.sawAs !== r.event) ? ` Counted under an alias: ${rows.filter((r) => r.sawAs && r.sawAs !== r.event).map((r) => `${r.event} ← ${r.sawAs}`).join(", ")}.` : ""}
+          </p>
+        </div>
+      )}
       <p className="mt-3 text-xs text-muted">
         Events being checked: {TRACKED_EVENTS.map((e) => e.name).join(", ")}. See <code className="font-mono">docs/ga4-events.md</code> for the code to send them. Browser events normally lose up to ~30% to ad blockers; server-side events (first invoice, subscription) should match closely.
       </p>

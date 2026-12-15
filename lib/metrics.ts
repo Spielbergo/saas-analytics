@@ -1110,10 +1110,12 @@ export async function getMetrics(): Promise<Metrics> {
       const activations = helcimOk
         ? { n: hSubs.filter((s) => since(s.dateActivated)).length, src: "helcim" as const }
         : { n: subs.filter((s) => !isFreePlan(s.plan) && since(s.created_at)).length, src: "supabase" as const };
+      // People who only loaded the sample data have a sample company/invoices; the app doesn't send those events for them.
+      const sampleOnlyIds = new Set(subscriberList.filter((r) => r.sampleData?.verdict === "sample_only").map((r) => r.id));
       return {
         signups30: signupsLast30,
-        companies30: companies.filter((c) => since(c.created_at)).length,
-        firstInvoices30: usage.available ? subscriberList.filter((r) => r.usage?.firstInvoiceAt && r.usage.firstInvoiceAt >= cutoffDay).length : null,
+        companies30: companies.filter((c) => since(c.created_at) && !sampleOnlyIds.has(c.user_id)).length,
+        firstInvoices30: usage.available ? subscriberList.filter((r) => r.usage?.firstInvoiceAt && r.usage.firstInvoiceAt >= cutoffDay && r.sampleData?.verdict !== "sample_only").length : null,
         activations30: activations.n,
         activationsSource: activations.src,
       };

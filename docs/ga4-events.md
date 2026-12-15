@@ -51,3 +51,9 @@ The dashboard's **Growth → Tracking check** compares what GA4 recorded with wh
    - browser events (`signup_completed`, `company_created`) may be up to ~30% under because of ad blockers;
    - server events (`first_invoice_created`, `subscription_activated`) should match closely. "Overcounting" usually means a double fire; "Not firing" means the name or trigger is wrong.
 4. Exclude your own test accounts from GA4 (GA4 → Admin → Data filters, or filter by your test IP) so they don't inflate the counts — the dashboard already excludes them from the "real" side via `EXCLUDED_EMAILS`.
+
+## How the dashboard reads these (Growth → Tracking check)
+- `signup_completed` is also counted when GA4 received it as **`sign_up`** (GA4's recommended name). The larger of the two is used, never the sum.
+- "In your data" excludes people who only loaded the sample data (the app doesn't send `company_created` / `first_invoice_created` for those).
+- The card and the export list **every event GA4 received** in the last 30 days, so naming differences are visible.
+- Test accounts still inflate GA4 counts (GA4 sees them; the dashboard's `EXCLUDED_EMAILS` only affects the dashboard side). Filter internal traffic in GA4 or compare with DebugView.
