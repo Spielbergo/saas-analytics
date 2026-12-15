@@ -1,6 +1,7 @@
 import "server-only";
 import { inflateRawSync } from "node:zlib";
 import type { Sheet } from "./parse";
+import { readXls } from "./xls";
 
 // Minimal .xlsx reader (zip + XML) so the importer needs no extra dependency.
 // Reads sheet names, shared strings, inline strings and numbers. Dates arrive as Excel serial
@@ -33,9 +34,8 @@ function unzip(buf: Buffer): Map<string, Buffer> {
 const colIndex = (ref: string) => { let n = 0; for (const ch of ref.replace(/[0-9]/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
 
 export function readXlsx(buf: Buffer): Sheet[] {
-  if (buf.length > 4 && buf[0] === 0xd0 && buf[1] === 0xcf) {
-    throw new Error("That's the older .xls format. Open it in Excel (or Google Sheets) and Save As .xlsx, then import again.");
-  }
+  // Legacy .xls (OLE2 container) — read directly so LinkedIn's .xls exports need no conversion.
+  if (buf.length > 4 && buf[0] === 0xd0 && buf[1] === 0xcf) return readXls(buf);
   const files = unzip(buf);
   const text = (n: string) => files.get(n)?.toString("utf8") ?? "";
   const shared: string[] = [];

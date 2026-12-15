@@ -6,6 +6,7 @@ import { useDashboard } from "@/lib/DashboardContext";
 import { useDateRange } from "@/lib/DateRangeContext";
 import type { SocialData } from "@/lib/social/types";
 import type { ConvoData } from "@/lib/conversationsCore";
+import type { AccessEntry, SecurityData } from "@/lib/security";
 import { evaluate, peopleFrom, type Experiment } from "@/lib/experiments";
 import { fetchSeoBundle, seoFetch } from "@/lib/seoClient";
 import type { Snapshot, Annotation, Post, MentionsResult, CrmData, MonitorStatus } from "@/lib/adminTypes";
@@ -59,6 +60,7 @@ export function ExportMenu() {
     const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).format(new Date());
     const social = await seoFetch<SocialData>("/api/social").catch(() => null);
     const conversations = await seoFetch<ConvoData>("/api/conversations").catch(() => null);
+    const security = await seoFetch<{ security: SecurityData; access: AccessEntry[] }>("/api/security").catch(() => null);
     const ops = await seoFetch<MonitorStatus>("/api/monitor").catch(() => null);
     const [postsRes, mentions] = await Promise.all([
       seoFetch<{ posts: Post[] }>("/api/posts").catch(() => null),
@@ -77,6 +79,7 @@ export function ExportMenu() {
       ops,
       social,
       conversations,
+      security,
       experiments,
       uiRange: { label: range.label, from: range.from, to: range.to },
       growth,

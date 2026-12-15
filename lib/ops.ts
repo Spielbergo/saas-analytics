@@ -212,7 +212,8 @@ export type DigestInput = {
   domains: { domain: string; daysLeft: number | null }[];
   seo: { score: number; delta: number | null } | null;
   newMentions: number | null;
-  newConversations?: number | null; // high-scoring posts found since the last digest
+  newConversations?: number | null;
+  securityReviewsDue?: number | null; // recurring security reviews that are overdue / never done // high-scoring posts found since the last digest
   detail?: DigestDetail;
 };
 
@@ -284,6 +285,7 @@ export function buildDigest(d: DigestInput): { subject: string; text: string; ht
   for (const c of d.certs) if (c.daysLeft !== null) health.push(`SSL ${c.host}: ${c.daysLeft}d`);
   for (const x of d.domains) if (x.daysLeft !== null) health.push(`domain ${x.domain}: ${x.daysLeft}d`);
   if (d.seo) health.push(`SEO score ${d.seo.score}${d.seo.delta ? ` (${d.seo.delta > 0 ? "+" : ""}${d.seo.delta})` : ""}`);
+  if (d.securityReviewsDue) health.push(`${d.securityReviewsDue} security review${d.securityReviewsDue === 1 ? "" : "s"} due (Security tab)`);
   if (d.newConversations) health.push(`${d.newConversations} conversation${d.newConversations === 1 ? "" : "s"} worth replying to (Conversations tab)`);
   if (d.newMentions) health.push(`${d.newMentions} new brand mention${d.newMentions === 1 ? "" : "s"}`);
   if (health.length) lines.push("", `*Health*`, health.join(" · "));

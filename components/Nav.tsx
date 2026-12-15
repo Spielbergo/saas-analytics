@@ -19,6 +19,7 @@ const links = [
   { href: "/conversations", label: "Conversations" },
   { href: "/seo", label: "SEO" },
   { href: "/operations", label: "Ops" },
+  { href: "/security", label: "Security" },
 ];
 
 export function Nav() {

@@ -11,6 +11,7 @@ import { todayLocal } from "./dates";
 import { getMonitorStatus, runMonitor, thresholds } from "./monitor";
 import { notify } from "./notify";
 import { getConversations } from "./conversations";
+import { getSecurity, overdueReviews } from "./securityStore";
 import { applyDedupe, buildDigest, infraCandidates, type AlertCandidate, type AlertState, type DigestInput } from "./ops";
 
 const stateKey = "alert_state";
@@ -50,6 +51,7 @@ export async function runDailyDigest(opts: { send: boolean }) {
     getMentions().catch(() => null),
   ]);
   const convos = await getConversations().catch(() => null);
+  const sec = await getSecurity().catch(() => null);
   const today = todayLocal(process.env.DASHBOARD_TZ);
   const lastAt = await kvGet<string | null>("digest_last_at", null);
   const since = lastAt ? new Date(lastAt).getTime() : Date.now() - 86_400_000;
@@ -117,6 +119,7 @@ export async function runDailyDigest(opts: { send: boolean }) {
   };
   const input: DigestInput = {
     detail,
+    securityReviewsDue: sec && !sec.seeded ? overdueReviews(sec) : null, // quiet until you have started using the register
     newConversations: convos ? convos.items.filter((c) => c.status === "new" && c.score >= 60 && new Date(c.firstSeen).getTime() > since).length : null,
     date: today,
     siteName: process.env.SITE_NAME || "NorthBooks",
