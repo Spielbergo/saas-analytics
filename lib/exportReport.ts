@@ -114,6 +114,7 @@ function subscriberView(r: SubscriberRow, includePersonalData: boolean) {
     productCount: r.productCount,
     projectCount: r.projectCount,
     lastLogin: r.lastLoginAt,
+    lastActivity: r.lastActivityAt,
     loginCount: r.loginCount,
     atRisk: r.atRisk,
     atRiskReason: r.atRiskReason,
@@ -674,7 +675,7 @@ export function buildMarkdownReport(input: ExportInput): string {
           v.hstRegistered === null ? "" : v.hstRegistered ? "yes" : "no",
           v.productCount,
           v.projectCount,
-          v.lastLogin ? v.lastLogin.slice(0, 16).replace("T", " ") : "never",
+          (v.lastLogin ? v.lastLogin.slice(0, 16).replace("T", " ") : "never") + (v.lastActivity && (!v.lastLogin || v.lastActivity.slice(0, 10) > v.lastLogin.slice(0, 10)) ? ` (active ${v.lastActivity.slice(0, 10)})` : ""),
           v.loginCount === null ? "n/a" : v.loginCount,
           v.atRisk
             ? `AT RISK: ${v.atRiskReason}`

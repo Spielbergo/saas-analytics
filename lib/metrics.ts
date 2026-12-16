@@ -63,6 +63,7 @@ export type SubscriberRow = {
   joinedAt: string;
   renewsAt: string | null;
   lastLoginAt: string | null;
+  lastActivityAt: string | null; // latest of last sign-in and last real invoice (people who stay signed in never "log in")
   loginCount: number | null; // null means the optional sql/login_counts.sql migration hasn't been run
   // At-risk applies to PAID subscribers only (active/trialing on a plan
   // with a price). Everyone else who's gone quiet is "inactiveFree".
@@ -786,6 +787,20 @@ export async function getMetrics(): Promise<Metrics> {
       const companyCount = companyNamesByUser.get(p.id)?.length ?? 0;
       const hs = bestHelcimByUser.get(p.id);
       const joinedDate = new Date(p.created_at);
+      const usageRow = usage.available ? usage.byUser.get(p.id) ?? null : null;
+      // "activated" (did a core bookkeeping task — see lib/activation.ts) is
+      // only known once sql/crm_data.sql is installed; before that,
+      // "building" is the top stage.
+      // Sample data: invoices/expenses created by "load sample data" aren't real use.
+      const sampleData = judgeSample(
+        sampleEvents.byUser.get(p.id) ?? [],
+        usageRow?.lastInvoiceAt ?? null,
+        realEmails().has((p.email ?? "").toLowerCase())
+      );
+      // Supabase only records a *sign-in*. People who stay signed in (sessions last weeks) keep
+      // working without ever "logging in", so also count their latest real invoice as activity.
+      const realInvoiceAt = sampleData?.verdict === "sample_only" ? null : usageRow?.lastInvoiceAt ?? null;
+      const lastActivityAt = [lastLoginAt, realInvoiceAt].filter((x): x is string => !!x).sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] ?? null;
       const isActiveOrTrialing =
         sub?.status === "active" || sub?.status === "trialing";
       const isPaid = isActiveOrTrialing && !isFreePlan(sub?.plan);
@@ -800,10 +815,10 @@ export async function getMetrics(): Promise<Metrics> {
       let signal: string | null = null;
       if (companyCount === 0 && joinedDate <= sevenDaysAgo) {
         signal = "No company created since signup";
-      } else if (!lastLoginAt && joinedDate <= fourteenDaysAgo) {
+      } else if (!lastActivityAt && joinedDate <= fourteenDaysAgo) {
         signal = "Never logged in";
-      } else if (lastLoginAt && new Date(lastLoginAt) <= fourteenDaysAgo) {
-        signal = "No login in 14+ days";
+      } else if (lastActivityAt && new Date(lastActivityAt) <= fourteenDaysAgo) {
+        signal = "No login or activity in 14+ days";
       }
       const atRisk = isPaid && signal !== null;
       const atRiskReason = atRisk ? signal : null;
@@ -823,16 +838,6 @@ export async function getMetrics(): Promise<Metrics> {
       }
 
       const detail0 = detailByUser.get(p.id);
-      const usageRow = usage.available ? usage.byUser.get(p.id) ?? null : null;
-      // "activated" (did a core bookkeeping task — see lib/activation.ts) is
-      // only known once sql/crm_data.sql is installed; before that,
-      // "building" is the top stage.
-      // Sample data: invoices/expenses created by "load sample data" aren't real use.
-      const sampleData = judgeSample(
-        sampleEvents.byUser.get(p.id) ?? [],
-        usageRow?.lastInvoiceAt ?? null,
-        realEmails().has((p.email ?? "").toLowerCase())
-      );
       const sampleOnly = sampleData?.verdict === "sample_only";
       const actions = sampleOnly ? [] : coreActions(usageRow);
       const activationStage: ActivationStage =
@@ -865,6 +870,7 @@ export async function getMetrics(): Promise<Metrics> {
         joinedAt: p.created_at,
         renewsAt: sub?.current_period_end ?? null,
         lastLoginAt,
+        lastActivityAt,
         loginCount: loginCounts.available ? loginRow?.login_count ?? 0 : null,
         atRisk,
         atRiskReason,

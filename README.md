@@ -300,3 +300,6 @@ Keeps evidence of how user data is protected, ready for a future SOC 2-style rev
 - **Access log** — every read of subscriber data (metrics, CRM, security, conversations) and every denied attempt, with time, email, route and IP (repeat reads grouped per 15 min; last 500 kept in `admin_kv`).
 - **Change log** — automatic record of every edit to the register and who made it.
 All of it is in the Markdown/JSON export (section 12; emails/IPs masked unless "include personal data").
+
+### Last login vs last activity
+"Last login" is Supabase's sign-in time. People who stay signed in (sessions last weeks) can work without a new sign-in, so the Subscribers table also shows "active <date>" from their latest real invoice (sample-data invoices ignored), and the at-risk check uses whichever is newer.

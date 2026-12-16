@@ -330,7 +330,19 @@ export function SubscribersTable({
       firstDir: "desc",
       cell: (r) =>
         r.lastLoginAt ? (
-          timeAgo(r.lastLoginAt)
+          <>
+            {timeAgo(r.lastLoginAt)}
+            {r.lastActivityAt && r.lastActivityAt.slice(0, 10) > r.lastLoginAt.slice(0, 10) && (
+              <span className="block text-xs text-muted" title="Latest real invoice. They stayed signed in, so no new login was recorded.">
+                active {r.lastActivityAt.slice(0, 10)}
+              </span>
+            )}
+          </>
+        ) : r.lastActivityAt ? (
+          <span title="No sign-in recorded, but they have real invoice activity.">
+            <span className="text-warning">Never</span>
+            <span className="block text-xs text-muted">active {r.lastActivityAt.slice(0, 10)}</span>
+          </span>
         ) : (
           <span className="text-warning">Never</span>
         ),
