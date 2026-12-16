@@ -37,7 +37,7 @@ function DashboardChrome({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto px-4 py-8 sm:px-6 lg:px-8" style={{ maxWidth: "95rem" }}>
       <header className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">
