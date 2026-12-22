@@ -6,6 +6,7 @@ import { getSeoHistory } from "./history";
 import { getPageSpeedCache } from "./pagespeed";
 import { getOpportunities } from "./searchConsoleSeo";
 import { getInspectionCache } from "./urlInspection";
+import { getIndexNowState } from "./indexnow";
 import { isGoogleConfigured } from "../google/auth";
 import type { SeoBundle } from "./types";
 
@@ -22,6 +23,7 @@ export async function getSeoBundle(): Promise<SeoBundle> {
     inspections: await getInspectionCache(),
     pagespeed: await getPageSpeedCache(),
     backlinks: await getBacklinkCache(),
+    indexNow: await getIndexNowState().catch(() => undefined),
     generatedAt: new Date().toISOString(),
     config: {
       siteUrl: site,

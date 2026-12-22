@@ -303,3 +303,6 @@ All of it is in the Markdown/JSON export (section 12; emails/IPs masked unless "
 
 ### Last login vs last activity
 "Last login" is Supabase's sign-in time. People who stay signed in (sessions last weeks) can work without a new sign-in, so the Subscribers table also shows "active <date>" from their latest real invoice (sample-data invoices ignored), and the at-risk check uses whichever is newer.
+
+### IndexNow (SEO → Indexing)
+Submits every indexable page from your last audit to Bing, Yandex, Naver and Seznam in one request (up to 10,000). **Google does not use IndexNow** — for Google, submit your sitemap in Search Console. Setup: pick a key (`openssl rand -hex 16`), put a text file containing only that key at `https://yoursite/<key>.txt` on your **main site** (Next.js: `public/<key>.txt`), set `INDEXNOW_KEY` here (`.env.local` and Vercel), restart/redeploy. The panel's "Check key file" button verifies it; "Submit new pages" sends only pages not sent before, "Resubmit all" sends everything again. Last submission is included in the SEO export.

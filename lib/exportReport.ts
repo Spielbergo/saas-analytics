@@ -958,6 +958,13 @@ export function buildSeoMarkdown(seo: SeoBundle): string {
   }
 
   // ---- indexing ----
+  if (seo.indexNow) {
+    const n = seo.indexNow;
+    h(3, "IndexNow (Bing, Yandex, Naver, Seznam — not Google)");
+    p(n.configured
+      ? `Configured. ${n.candidates} indexable pages in the last audit, ${n.notYetSubmitted} not submitted yet. ${n.last ? `Last submission ${n.last.at.slice(0, 16).replace("T", " ")} UTC: ${n.last.ok ? `${n.last.submitted} pages` : "FAILED"} — ${n.last.message}` : "Never submitted."}`
+      : "Not configured (INDEXNOW_KEY not set).");
+  }
   h(3, "Indexing (Google URL Inspection)");
   p(
     table(

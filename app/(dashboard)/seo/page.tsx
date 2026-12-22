@@ -9,6 +9,7 @@ import { AuditPanel } from "@/components/seo/AuditPanel";
 import { OpportunitiesPanel } from "@/components/seo/OpportunitiesPanel";
 import { RankingsPanel } from "@/components/seo/RankingsPanel";
 import { IndexingPanel } from "@/components/seo/IndexingPanel";
+import { IndexNowPanel } from "@/components/seo/IndexNowPanel";
 import { SpeedPanel } from "@/components/seo/SpeedPanel";
 import { BacklinksPanel } from "@/components/seo/BacklinksPanel";
 import { HistoryPanel } from "@/components/seo/HistoryPanel";
@@ -125,12 +126,15 @@ export default function SeoPage() {
             <RankingsPanel data={bundle.opportunities} configured={bundle.config.searchConsole} />
           )}
           {tab === "indexing" && (
-            <IndexingPanel
-              inspections={bundle.inspections}
-              crawl={bundle.crawl}
-              configured={bundle.config.searchConsole}
-              onChange={(inspections) => patch({ inspections })}
-            />
+            <div className="flex flex-col gap-6">
+              <IndexingPanel
+                inspections={bundle.inspections}
+                crawl={bundle.crawl}
+                configured={bundle.config.searchConsole}
+                onChange={(inspections) => patch({ inspections })}
+              />
+              <IndexNowPanel initial={bundle.indexNow} hasCrawl={Boolean(bundle.crawl)} />
+            </div>
           )}
           {tab === "schema" && (
             <SchemaPanel

@@ -234,6 +234,15 @@ export type BacklinkData = {
   error: string | null;
 };
 
+export type IndexNowState = {
+  configured: boolean;
+  keyFile: string | null;
+  keyLocation: string | null;
+  candidates: number; // indexable pages from the last audit
+  notYetSubmitted: number;
+  last: { at: string; ok: boolean; status: number; submitted: number; message: string; mode: string } | null;
+};
+
 export type SeoBundle = {
   siteUrl: string | null;
   crawlStatus: CrawlStatus;
@@ -243,6 +252,7 @@ export type SeoBundle = {
   pagespeed: PageSpeedResult[];
   backlinks: BacklinkData;
   history?: SeoHistory;
+  indexNow?: IndexNowState;
   generatedAt: string;
   config: {
     siteUrl: string | null;
